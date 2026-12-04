@@ -291,6 +291,31 @@ div[data-baseweb="input"] > div, div[data-baseweb="select"] > div { background: 
 div[role="radiogroup"] label { background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1);
   padding: .35rem .8rem; border-radius: 999px; }
 div[data-testid="stHorizontalBlock"] { gap: .4rem; }
+iframe { border: 0; width: 100%; }
+
+/* ---------- Responsif: tablet & mobile ---------- */
+@media (max-width: 900px) {
+  .block-container { padding-left: 1rem; padding-right: 1rem; }
+}
+@media (max-width: 640px) {
+  .block-container { padding: 1rem .6rem 3rem; }
+  h2 { font-size: 1.35rem !important; }
+  h3 { font-size: 1.15rem !important; }
+  /* Streamlit menumpuk kolom di layar sempit; denah kursi harus tetap satu baris */
+  div[data-testid="stHorizontalBlock"]:has(.seat-row) {
+    flex-wrap: nowrap !important; gap: .15rem !important; margin-bottom: -.55rem;
+  }
+  div[data-testid="stHorizontalBlock"]:has(.seat-row) > div[data-testid="stColumn"],
+  div[data-testid="stHorizontalBlock"]:has(.seat-row) > div[data-testid="column"] {
+    min-width: 0 !important; width: auto !important; flex: 1 1 0 !important;
+  }
+  div[data-testid="stHorizontalBlock"]:has(.seat-row) .stButton > button {
+    padding: .15rem 0 !important; min-height: 1.85rem; font-size: .68rem; border-radius: 8px;
+  }
+  .seat-cat { display: none; }
+  div[role="radiogroup"] { gap: .35rem; }
+  div[role="radiogroup"] label { padding: .25rem .6rem; font-size: .85rem; }
+}
 </style>
 """,
     unsafe_allow_html=True,
@@ -300,10 +325,23 @@ div[data-testid="stHorizontalBlock"] { gap: .4rem; }
 def tw(body: str, height: int) -> None:
     """Render HTML ber-Tailwind (CDN) lewat iframe."""
     components.html(
-        f"""<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+        f"""<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap" rel="stylesheet">
-<style>body{{margin:0;background:transparent;font-family:'Bricolage Grotesque',sans-serif;color:#f3eefb}}</style>
-{body}""",
+<style>body{{margin:0;background:transparent;font-family:'Bricolage Grotesque',sans-serif;color:#f3eefb}}
+#w{{display:flow-root;padding:4px}}</style>
+<div id="w">{body}</div>
+<script>
+(function () {{
+  var w = document.getElementById('w');
+  function fit() {{
+    try {{ window.frameElement.style.height = (w.offsetHeight + 2) + 'px'; }} catch (e) {{}}
+  }}
+  new ResizeObserver(fit).observe(w);
+  window.addEventListener('load', fit);
+  setTimeout(fit, 300); setTimeout(fit, 1000);
+}})();
+</script>""",
         height=height,
     )
 
@@ -340,18 +378,19 @@ def stepper() -> None:
         done, active = i < idx, i == idx
         cls = "bg-amber-400 text-slate-900" if (done or active) else "bg-white/10 text-white/50"
         ring = "ring-4 ring-amber-400/30" if active else ""
-        line = '<div class="flex-1 h-px bg-white/15 mx-3"></div>' if i < len(steps) - 1 else ""
-        items += f'<div class="flex items-center {"flex-1" if line else ""}"><div class="w-8 h-8 rounded-full grid place-items-center text-sm font-bold {cls} {ring}">{"✓" if done else i + 1}</div><span class="ml-2 text-sm {"font-semibold" if active else "text-white/50"}">{name}</span>{line}</div>'
+        line = '<div class="flex-1 h-px bg-white/15 mx-2 sm:mx-3"></div>' if i < len(steps) - 1 else ""
+        label_cls = "font-semibold" if active else "text-white/50 hidden sm:inline"
+        items += f'<div class="flex items-center {"flex-1" if line else ""}"><div class="w-8 h-8 shrink-0 rounded-full grid place-items-center text-sm font-bold {cls} {ring}">{"✓" if done else i + 1}</div><span class="ml-2 text-sm whitespace-nowrap {label_cls}">{name}</span>{line}</div>'
     tw(f'<div class="flex items-center w-full py-2">{items}</div>', 56)
 
 
 # ---------------------------- Halaman ----------------------------
 def page_home(system: BookingSystem) -> None:
     tw(
-        """<div class="relative overflow-hidden rounded-3xl p-8 bg-gradient-to-br from-amber-400 via-orange-500 to-rose-600 text-slate-900">
-        <div class="absolute -right-6 -top-6 text-[9rem] opacity-20 rotate-12">🎟️</div>
-        <h1 class="text-4xl font-extrabold leading-tight max-w-xl">Pesan tiket, pilih kursi, langsung masuk studio.</h1>
-        <p class="mt-2 text-slate-900/80 max-w-lg">Lima jam tayang tiap hari, kursi Regular sampai Sweetbox, bayar lewat e-wallet, transfer, atau kartu.</p>
+        """<div class="relative overflow-hidden rounded-3xl p-5 sm:p-8 bg-gradient-to-br from-amber-400 via-orange-500 to-rose-600 text-slate-900">
+        <div class="absolute -right-4 -top-4 text-[6rem] sm:text-[9rem] opacity-20 rotate-12">🎟️</div>
+        <h1 class="relative text-2xl sm:text-4xl font-extrabold leading-tight max-w-xl">Pesan tiket, pilih kursi, langsung masuk studio.</h1>
+        <p class="relative mt-2 text-sm sm:text-base text-slate-900/80 max-w-lg">Lima jam tayang tiap hari, kursi Regular sampai Sweetbox, bayar lewat e-wallet, transfer, atau kartu.</p>
         </div>""",
         190,
     )
@@ -408,7 +447,7 @@ def page_seats(system: BookingSystem) -> None:
         for r in Showtime.ROWS:
             cols = st.columns([0.9] + [1] * Showtime.COLS)
             cat = show.seat(f"{r}1").category
-            cols[0].markdown(f"<div style='padding-top:.45rem;font-weight:700'>{r} <span style='font-size:.65rem;opacity:.5'>{cat}</span></div>",
+            cols[0].markdown(f"<div class='seat-row' style='padding-top:.4rem;font-weight:700;white-space:nowrap'>{r} <span class='seat-cat' style='font-size:.65rem;opacity:.5'>{cat}</span></div>",
                              unsafe_allow_html=True)
             for n in range(1, Showtime.COLS + 1):
                 seat = show.seat(f"{r}{n}")
@@ -494,10 +533,10 @@ def page_ticket() -> None:
     bars = "".join(f'<i class="inline-block h-12 bg-slate-900" style="width:{rnd.choice([2, 3, 5])}px;margin-right:{rnd.choice([2, 3])}px"></i>' for _ in range(38))
     st.success("Pembayaran berhasil. Tiket Anda sudah terbit.")
     tw(
-        f"""<div class="max-w-2xl mx-auto flex rounded-3xl overflow-hidden shadow-2xl">
-        <div class="flex-1 p-6 bg-gradient-to-br {show.movie.gradient}">
+        f"""<div class="max-w-2xl mx-auto flex flex-col sm:flex-row rounded-3xl overflow-hidden shadow-2xl">
+        <div class="flex-1 p-5 sm:p-6 bg-gradient-to-br {show.movie.gradient}">
           <p class="text-sm text-white/80">{show.studio}</p>
-          <h2 class="text-3xl font-extrabold mt-1">{show.movie.emoji} {show.movie.title}</h2>
+          <h2 class="text-2xl sm:text-3xl font-extrabold mt-1">{show.movie.emoji} {show.movie.title}</h2>
           <div class="grid grid-cols-3 gap-3 mt-6 text-sm">
             <div><p class="text-white/70">Tanggal</p><p class="font-bold">{show.day}</p></div>
             <div><p class="text-white/70">Jam</p><p class="font-bold">{show.time}</p></div>
@@ -505,7 +544,7 @@ def page_ticket() -> None:
           </div>
           <p class="mt-6 text-sm text-white/80">Atas nama</p><p class="font-bold text-lg">{b.customer}</p>
         </div>
-        <div class="w-52 p-5 bg-amber-50 text-slate-900 border-l-4 border-dashed border-slate-300 text-center">
+        <div class="w-full sm:w-52 p-5 bg-amber-50 text-slate-900 border-t-4 sm:border-t-0 sm:border-l-4 border-dashed border-slate-300 text-center">
           <p class="text-xs text-slate-500">Kode booking</p>
           <p class="font-extrabold text-xl tracking-wide">{b.code}</p>
           <div class="mt-3 overflow-hidden whitespace-nowrap">{bars}</div>
